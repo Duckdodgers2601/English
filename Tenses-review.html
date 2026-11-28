@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tense Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly classroom game, encouraging, clear, never fussy
+   IDEA: the timeline a teacher draws on the board: past, now, future, one lane per tense
+   PICTURE: a live timeline where each chosen tense lights up its own shape (dot, wave, arrow)
+   COLOUR and TYPE: cobalt board band, white cards, one strong colour per tense; Fredoka titles + Nunito text
+   LAYOUT: band with title and timeline, tense cards to tick, then one focused card per question */
+:root{color-scheme:light dark;--bg:light-dark(#f3f4fa,#0e1124);--card:light-dark(#fff,#181c38);--ink:light-dark(#161a33,#eef0ff);--mute:light-dark(#596082,#a8aed0);--line:light-dark(#dde1ef,#2b3158);--band:light-dark(#2335c9,#1a2799);--ok:light-dark(#08875c,#3fd29a);--bad:light-dark(#d42a47,#ff6f86);--okbg:light-dark(#e4f7ef,#123628);--badbg:light-dark(#fdeaee,#3a1621);--S:#0a9fd0;--P:#ef476f;--C:#08a883;--W:#f07d1a;--H:#8b55e0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+.band{background:var(--band);color:#fff;padding:clamp(22px,4vw,48px) max(5vw,16px) clamp(18px,3vw,36px)}
+.wrap{max-width:1040px;margin:0 auto}
+.band h1{font-size:clamp(32px,5vw,50px)}
+.band p{margin:8px 0 0;opacity:.88;max-width:60ch}
+.tl{margin-top:18px;background:rgba(255,255,255,.08);border-radius:18px;padding:8px}
+.tl svg{display:block;width:100%;height:auto}
+.tl .lane{cursor:pointer;transition:opacity .25s}
+main{padding:clamp(20px,3vw,40px) max(5vw,16px) 60px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.tc{position:relative;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:18px;padding:16px 16px 14px 18px;cursor:pointer;font:inherit;transition:border-color .2s,transform .15s}
+.tc:hover{transform:translateY(-2px)}
+.tc[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}
+.tc h3{font-size:22px;color:var(--c);display:flex;align-items:center;gap:10px}
+.tick{margin-left:auto;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:16px;color:#fff;flex:none}
+.tc[aria-pressed=true] .tick{background:var(--c);border-color:var(--c)}
+.tc .f{font-weight:800;margin:6px 0 2px}.tc .u{color:var(--mute);font-size:15px;margin:0}.tc .e{font-style:italic;font-size:15px;margin:6px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:0 0 16px}
+.bar h2{font-size:26px}
+button{font:inherit}
+.btn{min-height:46px;padding:10px 22px;border-radius:999px;border:0;background:var(--band);color:#fff;font-weight:800;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:focus-visible,.tc:focus-visible,.opt:focus-visible,input:focus-visible{outline:3px solid var(--W);outline-offset:2px}
+.start{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:22px}
+.start .note{color:var(--mute);font-size:15px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.step{padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.14);font-weight:700;font-size:15px}
+.step.on{background:#fff;color:var(--band)}.step.done{opacity:.6}
+.prog{height:8px;background:rgba(255,255,255,.18);border-radius:9px;margin-top:14px;overflow:hidden}
+.prog i{display:block;height:100%;background:#fff;border-radius:9px;transition:width .35s}
+.q{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,32px);max-width:820px;margin:0 auto}
+.meta{display:flex;justify-content:space-between;gap:10px;color:var(--mute);font-weight:700;font-size:15px;margin-bottom:12px;flex-wrap:wrap}
+.sent{font-size:clamp(20px,2.6vw,26px);line-height:1.5;margin:0 0 20px}
+.verb{background:color-mix(in srgb,var(--W) 22%,transparent);border-bottom:3px solid var(--W);padding:0 4px;border-radius:4px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+.opt{min-height:52px;border-radius:14px;border:2px solid var(--c);background:transparent;color:var(--ink);font-weight:800;cursor:pointer;padding:8px 12px;text-align:left;display:flex;align-items:center;gap:10px}
+.opt::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.opt:hover:not(:disabled){background:color-mix(in srgb,var(--c) 12%,transparent)}
+.opt:disabled{cursor:default;opacity:.45}
+.opt.right{opacity:1;background:var(--okbg);border-color:var(--ok)}.opt.wrong{opacity:1;background:var(--badbg);border-color:var(--bad)}
+input.blank{font:inherit;font-size:.92em;min-height:44px;padding:4px 10px;border:2px solid var(--line);border-bottom:3px solid var(--band);border-radius:10px;background:light-dark(#f7f8ff,#0f1330);color:var(--ink);max-width:100%}
+input.blank.right{border-color:var(--ok);background:var(--okbg)}input.blank.wrong{border-color:var(--bad);background:var(--badbg)}
+.hint{color:var(--mute);font-size:.8em;white-space:nowrap}
+.story{font-size:clamp(18px,2.2vw,21px);line-height:2.2;margin:0 0 18px}
+.num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--band);color:#fff;font-size:12px;font-weight:800;vertical-align:middle;margin-right:3px}
+.fb{border-radius:16px;padding:14px 16px;margin-top:16px;font-size:16px}
+.fb.ok{background:var(--okbg);border-left:5px solid var(--ok)}.fb.bad{background:var(--badbg);border-left:5px solid var(--bad)}
+.fb b.h{display:block;font-size:17px;margin-bottom:4px}
+.fb p{margin:6px 0 0}.fb .vs{font-size:15px;color:var(--mute)}
+.fb .form{font-weight:700}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-bottom:22px}
+.stat{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px}
+.stat .n{font-family:Fredoka,sans-serif;font-size:clamp(30px,5vw,44px);font-weight:600}
+.stat .l{color:var(--mute);font-weight:700;font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.5em;gap:12px;align-items:center;margin:8px 0}
+.row .t{font-weight:800;color:var(--c)}
+.meter{height:14px;background:var(--line);border-radius:9px;overflow:hidden}.meter i{display:block;height:100%;background:var(--c)}
+.row .v{text-align:right;font-weight:700;white-space:nowrap}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:clamp(16px,3vw,26px);margin-bottom:18px}
+.panel h3{font-size:22px;margin-bottom:8px}
+.mis{border-top:1px solid var(--line);padding:12px 0}.mis:first-of-type{border-top:0}
+.mis .s{font-weight:700}.mis .x{font-size:15px;color:var(--mute);margin-top:4px}
+.tag{display:inline-block;font-size:13px;font-weight:800;padding:2px 9px;border-radius:999px;color:#fff;background:var(--c);margin-right:6px}
+.hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.leave{flex:none;min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid rgba(255,255,255,.6);background:transparent;color:#fff;font-weight:800;cursor:pointer}
+.leave:hover{background:rgba(255,255,255,.14)}.leave:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.ov{position:fixed;inset:0;background:rgba(10,12,30,.55);display:grid;place-items:center;padding:16px;z-index:10}
+.dlg{background:var(--card);color:var(--ink);border-radius:22px;padding:24px;max-width:440px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.dlg h3{font-size:24px;margin-bottom:6px}.dlg p{margin:0 0 18px;color:var(--mute)}
+.dlg .actions{flex-direction:column;align-items:stretch;margin-top:0}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 4em}.row .meter{grid-column:1/-1;order:3}.story{line-height:2.4}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap" id="top"></div></header>
+<main><div class="wrap" id="app"></div></main>
+<script>
+{
+const ORDER = 'SPCWH';
+const TN = {
+  S:{name:'Simple Present', form:'base verb (+ -s/-es with he, she, it)', ex:'She walks to school every day.', use:'habits, routines, general facts and states (know, love, want)'},
+  P:{name:'Simple Past', form:'verb + -ed, or the irregular past form (went, saw, bought)', ex:'We watched a great movie yesterday.', use:'finished actions at a definite time in the past'},
+  C:{name:'Present Continuous', form:'am / is / are + verb-ing', ex:'Look! It is raining.', use:'actions happening right now, or temporary situations around now'},
+  W:{name:'Past Continuous', form:'was / were + verb-ing', ex:'I was reading when the phone rang.', use:'actions in progress at a moment in the past, often interrupted by another action'},
+  H:{name:'Present Perfect', form:'have / has + past participle (visited, seen, been)', ex:'She has lived here since 2015.', use:'past actions connected to now: experiences, results you can see now, and situations that started in the past and continue (since, for)'}
+};
+const PAIR = {
+  SP:'Simple present is about now or always (walk / walks). Simple past is about a finished time (walked, went).',
+  SC:'Simple present = routines and facts (every day, always). Present continuous = happening right now or only for now (am/is/are + -ing).',
+  SW:'Simple present = routines and facts now. Past continuous = something that was in progress in the past (was/were + -ing).',
+  SH:'Simple present = habits and facts. Present perfect = a past experience or result connected to now (have/has + participle).',
+  PC:'Simple past = a finished past action. Present continuous = happening now (am/is/are + -ing).',
+  PW:'Both are past. Simple past = a short, complete action (rang). Past continuous = a longer action in progress (was ringing), often interrupted by the short one.',
+  PH:'Simple past needs a finished time (yesterday, ago, in 2010). Present perfect has no finished time and links the past to now (since, for, already, yet, ever, never).',
+  CW:'Both use -ing. am/is/are + -ing = in progress NOW. was/were + -ing = in progress at a moment in the PAST.',
+  CH:'Present continuous = still in progress now (is doing). Present perfect = done up to now, or an experience (has done).',
+  WH:'Past continuous = in progress at a past moment (was doing). Present perfect = connected to now (has done), no finished time.'
+};
+const pairMsg = (a,b) => PAIR[[a,b].sort((x,y)=>ORDER.indexOf(x)-ORDER.indexOf(y)).join('')] || '';
+
+/* Sentences: {answer|base} marks the verb; ~ gives the clue. Alternatives in answers are split by / */
+const RAW = {
+S:[
+"She {walks|walk} to school every day.~every day",
+"Water {boils|boil} at 100 degrees Celsius.~a scientific fact that is always true",
+"I {drink|drink} coffee every morning.~every morning",
+"My brother {plays|play} football on Saturdays.~on Saturdays (a routine)",
+"The sun {rises|rise} in the east.~a fact that is always true",
+"We usually {eat|eat} dinner at seven o'clock.~usually",
+"Tom {does not like/doesn't like|not like} spicy food.~a general preference (like is a state verb)",
+"The train {leaves|leave} at 8:15 every morning.~every morning (a timetable)",
+"Cats {sleep|sleep} a lot during the day.~a general fact about cats",
+"My mother always {reads|read} before bed.~always",
+"He {works|work} in a hospital.~a permanent situation (his job)",
+"They often {visit|visit} their grandparents on Sundays.~often, on Sundays",
+"The shop {opens|open} at nine every day.~every day",
+"I never {watch|watch} TV in the morning.~never (a habit)",
+"Bees {make|make} honey.~a general fact",
+"She {speaks|speak} three languages.~a permanent fact about her",
+"My dad {washes|wash} the car once a week.~once a week",
+"Children {learn|learn} quickly when they play.~a general truth",
+"We {do not have/don't have|not have} classes on Fridays.~on Fridays (a routine)",
+"The Earth {goes|go} around the Sun.~a scientific fact",
+"Every summer, my family {travels|travel} to the beach.~every summer",
+"Lisa {studies|study} English twice a week.~twice a week",
+"He {fixes|fix} computers for a living.~his job (a permanent situation)",
+"I {get|get} up at six on weekdays.~on weekdays",
+"Our teacher {gives|give} us homework every Monday.~every Monday",
+"Penguins {do not fly/don't fly|not fly}.~a general fact about penguins",
+"My sister {wants|want} a new bike.~want is a state verb, so it is not used in the continuous",
+"This bag {belongs|belong} to Maria.~belong is a state verb",
+"When it rains, the streets {get|get} wet.~a general truth (whenever it rains)",
+"Most people {sleep|sleep} about eight hours a night.~a night (a normal habit)",
+"He rarely {eats|eat} breakfast.~rarely",
+"The museum {closes|close} on Mondays.~on Mondays",
+"I {know|know} the answer.~know is a state verb",
+"My friends and I {meet|meet} at the park after school every day.~every day",
+"Ice {melts|melt} when it gets warm.~a scientific fact",
+"She {brushes|brush} her teeth three times a day.~three times a day",
+"Our cat {hates|hate} the rain.~hate is a state verb",
+"They {live|live} in a small town near the mountains.~a permanent situation",
+"The baby {cries|cry} every time she is hungry.~every time",
+"My grandfather {goes|go} for a walk every evening, even when it is cold.~every evening"
+],
+P:[
+"I {visited|visit} my aunt last weekend.~last weekend",
+"She {went|go} to Paris in 2019.~in 2019",
+"We {watched|watch} a great movie yesterday.~yesterday",
+"He {bought|buy} a new phone two days ago.~two days ago",
+"They {played|play} tennis last Sunday.~last Sunday",
+"The dog {ate|eat} my sandwich an hour ago.~an hour ago",
+"Columbus {sailed|sail} across the Atlantic in 1492.~in 1492",
+"I {did not see/didn't see|not see} Tom at the party last night.~last night",
+"My parents {met|meet} at university many years ago.~many years ago",
+"She {wrote|write} a letter to her friend yesterday.~yesterday",
+"We {stayed|stay} at home last Saturday.~last Saturday",
+"The children {built|build} a sandcastle on the beach last summer.~last summer",
+"He {lost|lose} his keys yesterday morning.~yesterday morning",
+"I {found|find} a wallet on the street last week.~last week",
+"The concert {started|start} at eight o'clock last night.~last night",
+"Shakespeare {wrote|write} Romeo and Juliet in the 1590s.~in the 1590s",
+"When I was a child, I {lived|live} in a big house.~When I was a child (a finished period)",
+"They {arrived|arrive} at the airport at 6 a.m. yesterday.~yesterday",
+"She {called|call} me three times last night.~last night",
+"Our team {won|win} the match last Friday.~last Friday",
+"I {had|have} pizza for lunch yesterday.~yesterday",
+"He {did not finish/didn't finish|not finish} his homework last night.~last night",
+"We {took|take} a lot of photos on our trip last year.~last year",
+"The old man {sat|sit} on the bench and fed the birds yesterday.~yesterday",
+"First she opened the door, then she {turned|turn} on the light.~first... then... (a sequence of finished actions)",
+"It {snowed|snow} a lot last winter.~last winter",
+"I {forgot|forget} my umbrella at the café yesterday.~yesterday",
+"My grandmother {grew|grow} up on a farm in the 1950s.~in the 1950s",
+"The teacher {explained|explain} the lesson again on Monday.~on Monday (a finished day)",
+"We {saw|see} a rainbow after the storm yesterday.~yesterday",
+"He {ran|run} five kilometres last Sunday.~last Sunday",
+"The baby {slept|sleep} for ten hours last night.~last night",
+"Two years ago, they {moved|move} to Canada.~Two years ago",
+"I {met|meet} my best friend in primary school, in 2010.~in 2010",
+"She {taught|teach} at that school from 2005 to 2015.~from 2005 to 2015 (a finished period)",
+"The phone {rang|ring} while I was cooking.~the short action that interrupts \"while I was cooking\"",
+"We {left|leave} the party at midnight last Saturday.~last Saturday",
+"Yesterday, my brother {broke|break} his arm.~Yesterday",
+"They {did not go/didn't go|not go} to school last Monday because it was a holiday.~last Monday",
+"In 1969, astronauts {walked|walk} on the Moon for the first time.~In 1969"
+],
+C:[
+"Look! It {is raining|rain}.~Look! (it is happening now)",
+"I {am reading|read} a book right now.~right now",
+"She {is talking|talk} on the phone at the moment.~at the moment",
+"Listen! The baby {is crying|cry}.~Listen!",
+"We {are watching|watch} TV now.~now",
+"They {are playing|play} football in the park right now.~right now",
+"He {is studying|study} for his exam this week.~this week (temporary)",
+"Be quiet! The students {are taking|take} a test.~Be quiet! (happening now)",
+"My mum {is cooking|cook} dinner at the moment.~at the moment",
+"Hurry up! Everyone {is waiting|wait} for you.~Hurry up! (happening now)",
+"I {am not working|not work} today because I'm sick.~today (a temporary situation)",
+"Look at those birds! They {are flying|fly} south.~Look!",
+"She {is wearing|wear} a beautiful red dress today.~today",
+"The kids {are sleeping|sleep}, so please be quiet.~please be quiet (happening now)",
+"Currently, my brother {is living|live} with our cousins.~Currently (temporary)",
+"What's that noise? Someone {is knocking|knock} on the door.~What's that noise? (now)",
+"Prices {are going|go} up these days.~these days (a changing situation)",
+"I {am learning|learn} to play the guitar this year.~this year (temporary, in progress)",
+"Sam {is taking|take} a shower right now, so he can't come to the phone.~right now",
+"Look! The dog {is chasing|chase} the cat.~Look!",
+"We {are having|have} a great time at the beach now.~now",
+"The sun {is shining|shine} right now, so let's go out.~right now",
+"My parents {are travelling/are traveling|travel} around Japan this month.~this month (temporary)",
+"Right now, the teacher {is writing|write} on the board.~Right now",
+"He {is not listening/isn't listening|not listen} to me at the moment!~at the moment",
+"Shh! I {am trying|try} to concentrate.~Shh! (happening now)",
+"They {are building|build} a new hospital in our town this year.~this year (in progress)",
+"It's 8 p.m. and Anna {is doing|do} her homework.~It's 8 p.m. (now)",
+"More and more people {are using|use} electric cars nowadays.~nowadays (a trend)",
+"The water {is boiling|boil}; turn off the stove!~turn off the stove! (now)",
+"I {am waiting|wait} for the bus at the moment.~at the moment",
+"Look out! A car {is coming|come}!~Look out!",
+"My sister {is preparing|prepare} for her wedding these days.~these days",
+"At the moment, we {are painting|paint} the kitchen.~At the moment",
+"The children {are laughing|laugh} at the clown now.~now",
+"Can you hear that? The neighbours {are having|have} a party.~Can you hear that? (now)",
+"I can't talk now, I {am driving|drive}.~now",
+"This week, Ben {is working|work} the night shift.~This week (temporary)",
+"Look, the leaves {are falling|fall} from the trees!~Look",
+"Today, my grandfather {is wearing|wear} the hat I gave him.~Today"
+],
+W:[
+"I {was reading|read} a book when the phone rang.~when the phone rang (an action in progress, interrupted)",
+"At 8 p.m. yesterday, we {were having|have} dinner.~At 8 p.m. yesterday (in progress at a past moment)",
+"She {was walking|walk} home when it started to rain.~when it started to rain",
+"They {were playing|play} football while their parents were cooking.~while (two actions in progress)",
+"At midnight, the baby {was sleeping|sleep} peacefully.~At midnight (in progress at that moment)",
+"He {was driving|drive} to work when he saw the accident.~when he saw the accident",
+"It {was snowing|snow} when we woke up this morning.~when we woke up",
+"While I {was cooking|cook}, my brother was setting the table.~While",
+"This time last year, we {were travelling/were traveling|travel} in Italy.~This time last year",
+"The students {were talking|talk} when the teacher came in.~when the teacher came in",
+"I {was taking|take} a shower when someone knocked on the door.~when someone knocked",
+"At 10 o'clock last night, she {was watching|watch} a movie.~At 10 o'clock last night",
+"The sun {was shining|shine} and the birds were singing that morning.~describing the background scene of a past story",
+"We {were waiting|wait} for the bus when it started to rain.~when it started to rain",
+"He fell asleep while he {was studying|study}.~while (the longer action)",
+"My dad {was fixing|fix} the car at 4 p.m. yesterday.~at 4 p.m. yesterday",
+"They {were not listening/weren't listening|not listen} when the teacher explained the rules.~when the teacher explained",
+"I saw Mike while I {was jogging|jog} in the park.~while",
+"At that moment, the children {were laughing|laugh} loudly.~At that moment",
+"She cut her finger while she {was chopping|chop} vegetables.~while",
+"When I arrived, my friends {were dancing|dance}.~When I arrived (it was already in progress)",
+"We {were sitting|sit} in the garden when we heard a strange noise.~when we heard",
+"Yesterday at noon, I {was eating|eat} lunch with my boss.~Yesterday at noon",
+"The dog {was barking|bark} when the postman arrived.~when the postman arrived",
+"Grandma {was knitting|knit} a scarf while she listened to the radio.~while",
+"It {was getting|get} dark when we finally reached the hotel.~when we finally reached",
+"While we {were watching|watch} the game, the lights went out.~While",
+"Tom {was working|work} in the garden when it began to rain.~when it began to rain",
+"At 7 a.m. this morning, I {was sleeping|sleep}.~At 7 a.m. this morning",
+"The kids {were building|build} a snowman when their mother called them inside.~when their mother called",
+"He {was wearing|wear} a blue jacket when I saw him.~when I saw him",
+"Lisa {was writing|write} an email when her computer crashed.~when her computer crashed",
+"When the alarm went off, we {were having|have} a meeting.~When the alarm went off",
+"I {was thinking|think} about you when you called!~when you called",
+"What a coincidence! We {were talking|talk} about her when she walked in.~when she walked in",
+"The waiter dropped the plates while he {was carrying|carry} them to the table.~while",
+"Between 2 and 4 p.m. yesterday, I {was studying|study} in the library.~Between 2 and 4 p.m. yesterday",
+"She {was not paying/wasn't paying|not pay} attention when the bus stopped.~when the bus stopped",
+"The old man {was feeding|feed} the pigeons when a dog ran past.~when a dog ran past",
+"All day yesterday, it {was raining|rain} and the wind was blowing hard.~All day yesterday (the background of the day)"
+],
+H:[
+"I {have visited|visit} London three times.~three times (life experience, no specific time)",
+"She {has lived|live} here since 2015.~since 2015 (and she still lives here)",
+"We {have known|know} each other for ten years.~for ten years (up to now)",
+"He {has just finished|just finish} his homework.~just",
+"They {have already eaten|already eat} lunch.~already",
+"I {have never seen|never see} snow.~never (in my whole life up to now)",
+"My sister {has lost|lose} her phone, so she can't call you.~the result is important now (she can't call)",
+"The train {has not arrived/hasn't arrived|not arrive} yet.~yet",
+"Tom {has broken|break} his leg, so he can't play today.~the result is important now",
+"We {have been|be} to Spain twice.~twice (experience)",
+"She {has worked|work} at this company since she was 20.~since",
+"I {have already read|already read} that book.~already",
+"The kids {have made|make} a mess in the kitchen. Look!~the result is visible now",
+"My dad {has never flown|never fly} in a plane.~never",
+"Prices {have gone|go} up a lot this year.~this year (the year is not finished)",
+"I {have had|have} this car for five years.~for five years",
+"Look! Someone {has painted|paint} the door green.~the result is visible now",
+"She {has written|write} three novels so far.~so far",
+"We {have not seen/haven't seen|not see} our cousins since Christmas.~since Christmas",
+"He {has just left|just leave}. You missed him!~just",
+"I {have lived|live} in this city all my life.~all my life (and still now)",
+"They {have already finished|already finish} the project.~already",
+"The film {has just started|just start}! Come and sit down.~just",
+"My grandparents {have been|be} married for fifty years.~for fifty years",
+"I {have eaten|eat} sushi many times.~many times (experience)",
+"It {has rained|rain} every day this week.~this week (the week is not finished)",
+"She {has not called/hasn't called|not call} me yet.~yet",
+"We {have moved|move} house three times since 2010.~since 2010",
+"He {has forgotten|forget} his password again, so he can't log in.~the result is important now",
+"I {have never tried|never try} skiing.~never",
+"The company {has opened|open} five new shops this year.~this year",
+"Our teacher {has given|give} us a lot of homework this week.~this week",
+"They {have been|be} friends since primary school.~since",
+"I {have cleaned|clean} my room, so now I can go out.~so now (the result matters now)",
+"Sarah {has already seen|already see} that movie twice.~already, twice",
+"Scientists {have recently discovered|recently discover} a new planet.~recently",
+"I {have lost|lose} my keys. I can't find them anywhere!~the result is important now",
+"The baby {has grown|grow} so much since last month!~since last month",
+"He {has driven|drive} this road hundreds of times.~hundreds of times",
+"So far, we {have collected|collect} 200 books for the library.~So far"
+]};
+
+/* Stories: {answer|base|tense}, two per combination, 5 blanks each */
+const STORIES = {
+S:["Every morning, Mia {wakes|wake|S} up at six. She {drinks|drink|S} a glass of water and {feeds|feed|S} her cat. Then she {takes|take|S} the bus to school. Her lessons {start|start|S} at eight o'clock.",
+"My uncle {owns|own|S} a small bakery. He {bakes|bake|S} bread every night. People in our town {love|love|S} his cakes. On Sundays, the bakery {does not open/doesn't open|not open|S}. He usually {spends|spend|S} that day with his family."],
+P:["Last summer, we {went|go|P} to the mountains. We {stayed|stay|P} in a small cabin. One day, my dad {caught|catch|P} a big fish in the lake. In the evening, we {cooked|cook|P} it over a fire. It {was|be|P} the best holiday ever.",
+"Yesterday, Leo {woke|wake|P} up late. He {missed|miss|P} the bus, so he {ran|run|P} all the way to school. He {arrived|arrive|P} ten minutes late. His teacher {did not say/didn't say|not say|P} anything, but she smiled."],
+C:["It's Saturday afternoon and everyone in my family is busy. My mum {is reading|read|C} in the garden. My dad {is washing|wash|C} the car. My little brothers {are playing|play|C} video games. And me? I {am writing|write|C} this story, and our dog {is sleeping|sleep|C} next to me right now.",
+"Look out of the window! It {is snowing|snow|C} hard. Some children {are building|build|C} a snowman. A man {is trying|try|C} to clean his car. Two girls {are throwing|throw|C} snowballs at each other, and they {are laughing|laugh|C} loudly."],
+W:["At seven o'clock last night, the whole street was busy. Mr Brown {was walking|walk|W} his dog. Two kids {were riding|ride|W} their bikes. Mrs Lee {was watering|water|W} her flowers. In my house, my parents {were cooking|cook|W}, and I {was doing|do|W} my homework.",
+"It was a dark and stormy night. The wind {was blowing|blow|W} and the rain {was falling|fall|W} heavily. Inside the old house, a fire {was burning|burn|W}. An old woman {was sitting|sit|W} by the window and she {was knitting|knit|W} a long red scarf."],
+H:["Emma loves travelling. She {has visited|visit|H} twelve countries so far. She {has seen|see|H} the pyramids in Egypt. She {has climbed|climb|H} a volcano in Iceland. But she {has never been|never be|H} to Australia. This year, she {has saved|save|H} enough money for that trip!",
+"Our class {has worked|work|H} on a garden project since September. We {have planted|plant|H} more than fifty flowers. The tomatoes {have grown|grow|H} very tall. Unfortunately, the rabbits {have eaten|eat|H} some of our carrots. But we {have learned/have learnt|learn|H} a lot about nature."],
+SP:["My grandfather {lives|live|S} in a small village. Every day, he {walks|walk|S} to the market. Last week, he {found|find|P} an old coin on the road. He {showed|show|P} it to everyone. Now he {keeps|keep|S} it in a little box.",
+"I usually {go|go|S} to bed at ten. But last night I {stayed|stay|P} up until midnight. I {watched|watch|P} a scary film. This morning I {felt|feel|P} very tired. Now I {know|know|S} that late nights are a bad idea!"],
+SC:["Anna {works|work|S} in a bank, and she usually {wears|wear|S} a suit. But today is different. Today she {is wearing|wear|C} jeans because she {is helping|help|C} her friend move house. They {are carrying|carry|C} heavy boxes right now.",
+"My dad normally {drives|drive|S} to work. This week his car is broken, so he {is taking|take|C} the train. He {does not like/doesn't like|not like|S} crowded trains. Right now, he {is standing|stand|C} next to the door and he {is reading|read|C} the news on his phone."],
+SW:["Every evening, my sister {practises/practices|practise|S} the piano. Yesterday at six, she {was playing|play|W} a difficult song when the lights suddenly went out. While we {were looking|look|W} for candles, she kept playing in the dark! She {knows|know|S} the song by heart. She always {plays|play|S} beautifully.",
+"Tom {is|be|S} a firefighter. He {helps|help|S} people every day. Last Monday, he {was eating|eat|W} lunch when the alarm rang. At three o'clock, he and his team {were fighting|fight|W} a big fire downtown. He {loves|love|S} his job, even on hard days."],
+SH:["Mr Garcia {teaches|teach|S} history at my school. He {has taught|teach|H} there for twenty years. He {knows|know|S} everything about ancient Rome. He {has written|write|H} two books about it. Students always {say|say|S} his classes are fun.",
+"My cousin {loves|love|S} animals. She {has had|have|H} a dog since she was five. She {has also adopted|also adopt|H} two cats this year. Every morning she {feeds|feed|S} them before school. They {sleep|sleep|S} on her bed every night."],
+PC:["Last month, my family {moved|move|P} to a new city. At first, I {felt|feel|P} lonely. Now things are better. Right now, I {am sitting|sit|C} in my new classroom and my new friend Sara {is showing|show|C} me her drawings. We {are having|have|C} a great time.",
+"Yesterday, I {bought|buy|P} a puzzle with 1,000 pieces. I {started|start|P} it last night. At the moment, my brother {is helping|help|C} me. He {is looking|look|C} for the corner pieces while I {am sorting|sort|C} the colours."],
+PW:["Last Saturday, I {was walking|walk|W} in the park when I {saw|see|P} a small dog. It {was shaking|shake|W} with cold. I {took|take|P} it home and {gave|give|P} it some food.",
+"While Kate {was cooking|cook|W} dinner, the phone {rang|ring|P}. She {answered|answer|P} it. It was her old friend Ben. They {chatted|chat|P} for twenty minutes. When she came back to the kitchen, the rice {was burning|burn|W}!"],
+PH:["I {have lived|live|H} in this town since 2018. Before that, I {lived|live|P} in a big city. I {moved|move|P} here in 2018 because of my job. Since then, I {have made|make|H} many friends, and I {have never regretted|never regret|H} my decision.",
+"Last year, Ana {started|start|P} learning Chinese. She {found|find|P} it very hard at first. But she {has made|make|H} great progress since then. She {has already learned/has already learnt|already learn|H} 800 characters, and she {has visited|visit|H} Beijing twice."],
+CW:["Right now, I {am looking|look|C} at an old photo. In the photo, my grandparents {were dancing|dance|W} at their wedding. Everyone around them {was smiling|smile|W}. Today, my grandma {is telling|tell|C} me the story, and she {is laughing|laugh|C}.",
+"At this time yesterday, I {was sitting|sit|W} on a plane. The baby next to me {was crying|cry|W} the whole time. Now I {am relaxing|relax|C} on the beach. The sun {is shining|shine|C} and the waves {are crashing|crash|C} on the sand."],
+CH:["Our town is changing. They {are building|build|C} a new library this year. They {have already finished|already finish|H} the walls. Workers {are painting|paint|C} the outside now. The mayor {has promised|promise|H} it will open in May, and many people {have offered|offer|H} to donate books.",
+"I {am training|train|C} for a marathon at the moment. I {have run|run|H} 300 kilometres since January. Today I {am feeling|feel|C} a little tired. My coach {has told|tell|H} me to rest, so right now I {am resting|rest|C} on the sofa."],
+WH:["I {have known|know|H} Lily for ten years. We met when we {were studying|study|W} at the same school. One day, while we {were eating|eat|W} lunch, she told me a funny joke. We {have been|be|H} best friends ever since, and we {have never had|never have|H} a big fight.",
+"Our house {has had|have|H} some strange visitors this year. Last night, while I {was reading|read|W} in bed, I heard a noise. My parents {were sleeping|sleep|W}, so I went downstairs alone. It was the neighbour's cat! It {has visited|visit|H} us three times this month, so we {have decided|decide|H} to call it Ghost."],
+SPC:["Jake {plays|play|S} the guitar in a band. Last year, the band {won|win|P} a music competition. They {recorded|record|P} their first song after that. This month, they {are practising/are practicing|practise|C} for a big concert, and right now they {are rehearsing|rehearse|C} in Jake's garage.",
+"I always {have|have|S} cereal for breakfast. But yesterday there was no milk, so I {ate|eat|P} toast. This morning I {bought|buy|P} three bottles of milk. Now I {am eating|eat|C} my cereal again, and my little sister {is watching|watch|C} cartoons next to me."],
+SPW:["My dad {loves|love|S} telling stories. His favourite one is about his first job. One day, he {was carrying|carry|W} a big cake when he {slipped|slip|P} on the floor. The cake {landed|land|P} on his boss! He always {laughs|laugh|S} when he tells it.",
+"Sara usually {cycles|cycle|S} to work. Yesterday, she {was riding|ride|W} her bike when it {started|start|P} to rain heavily. She {stopped|stop|P} under a tree. Now she always {carries|carry|S} a raincoat in her bag."],
+SPH:["My aunt {is|be|S} a pilot. She {flies|fly|S} all over the world. She {has visited|visit|H} more than forty countries. Last month, she {flew|fly|P} to Brazil for the first time. She {said|say|P} it was beautiful.",
+"Ben {collects|collect|S} stamps. He {started|start|P} his collection when he was seven. Since then, he {has collected|collect|H} over 2,000 stamps. Last week, his grandfather {gave|give|P} him a very old one. Ben {has never seen|never see|H} anything like it."],
+SCW:["Every Friday, our family {eats|eat|S} pizza together. Last Friday, while we {were eating|eat|W}, the doorbell rang. It was my cousin! He is visiting again this week, and right now he {is making|make|C} his own pizza. My mum {is helping|help|C} him. He always {makes|make|S} the best pizza in the family.",
+"I usually {feel|feel|S} calm before exams. But yesterday, while I {was waiting|wait|W} outside the classroom, my hands {were shaking|shake|W}. Now the exam is over and I {am waiting|wait|C} for my results. My friends {are trying|try|C} to make me relax."],
+SCH:["Kenji {lives|live|S} in Tokyo, but he {is staying|stay|C} in London this month. He {has never been|never be|H} to Europe before. Right now he {is visiting|visit|C} the British Museum, and he {has already taken|already take|H} hundreds of photos.",
+"My mum {is|be|S} a nurse and she {works|work|S} at the city hospital. She {has worked|work|H} there for fifteen years. This week, she {is working|work|C} at night. She {has been|be|H} very tired lately."],
+SWH:["Daniel {works|work|S} as a photographer. He {has taken|take|H} photos in many countries. He took his most famous picture when he {was hiking|hike|W} in Peru. A condor {was flying|fly|W} right above him. People {say|say|S} it is his best photo.",
+"Grandpa {tells|tell|S} us the same story every Christmas. In 1965, he {was working|work|W} on a ship when a big storm hit. The waves {were crashing|crash|W} over the deck. He {has told|tell|H} this story a hundred times, and we {have never got/have never gotten|never get|H} bored of it."],
+PCW:["Yesterday afternoon, I {was studying|study|W} in my room when my friend {called|call|P}. She {invited|invite|P} me to the cinema. Now we {are sitting|sit|C} in the cinema and we {are eating|eat|C} popcorn.",
+"Last night, while Mum {was making|make|W} dinner, the power {went|go|P} out. We {lit/lighted|light|P} some candles. Today an electrician {is checking|check|C} the wires, and Mum {is cooking|cook|C} again."],
+PCH:["We {have lived|live|H} in this flat for three years. Last week, we {decided|decide|P} to paint the living room. We {bought|buy|P} yellow paint. Right now, my dad {is painting|paint|C} the walls and I {am helping|help|C} him.",
+"Maria {is learning|learn|C} to drive at the moment. She {has had|have|H} ten lessons so far. Yesterday, she {drove|drive|P} on the highway for the first time. She {was|be|P} nervous, but she {has improved|improve|H} a lot."],
+PWH:["I {have always loved|always love|H} the sea. When I was ten, I {was swimming|swim|W} near the beach when I {saw|see|P} a dolphin. It {swam|swim|P} next to me for a minute. I {have never forgotten|never forget|H} that day.",
+"Last night, while we {were watching|watch|W} a film, our neighbour {knocked|knock|P} on the door. She {asked|ask|P} for help because her cat was stuck in a tree. We {have helped|help|H} her many times before, and her cat {has climbed|climb|H} that tree three times this month!"],
+CWH:["Right now, Lucy {is packing|pack|C} her suitcase. She {has travelled/has traveled|travel|H} a lot this year. Last month, while she {was flying|fly|W} to Rome, she met a famous singer. She {has already told|already tell|H} everyone about it. Today she {is flying|fly|C} to Madrid.",
+"This year, I {have read|read|H} twenty books. At this time last night, I {was reading|read|W} a mystery novel, and I {was trying|try|W} to guess the ending. Now I {am reading|read|C} the last chapter, and I {have finally discovered|finally discover|H} who the thief is!"],
+SPCW:["Mr Patel {owns|own|S} a small café. Yesterday morning, while he {was making|make|W} coffee, a famous actor {walked|walk|P} in. He {ordered|order|P} a cappuccino. Today, people {are standing|stand|C} outside the café to take photos!",
+"I usually {walk|walk|S} my dog in the evening. Last night, while we {were walking|walk|W}, it {started|start|P} to rain. We {ran|run|P} home. Now my dog {is sleeping|sleep|C} by the heater."],
+SPCH:["Lena {speaks|speak|S} four languages. She {learned/learnt|learn|P} French when she lived in Paris in 2015. She {has studied|study|H} Japanese since 2020. Right now, she {is reading|read|C} a Japanese comic, and she {understands|understand|S} almost every word.",
+"Our school {has|have|S} a big garden. Last spring, the students {planted|plant|P} apple trees. The trees {have grown|grow|H} a lot since then. Today, the younger kids {are picking|pick|C} the first apples. Everyone {has waited|wait|H} a long time for this!"],
+SPWH:["My brother {plays|play|S} basketball for his school. Last Saturday, while he {was running|run|W} down the court, he {fell|fall|P} and hurt his knee. He {has missed|miss|H} three games since then. He {hates|hate|S} sitting on the bench!",
+"Every year, our town {holds|hold|S} a festival. Last year, while the band {was playing|play|W}, it {began|begin|P} to rain. Nobody left! Since then, people {have called|call|H} it the rain festival. This year's festival {has already sold|already sell|H} 5,000 tickets."],
+SCWH:["Olivia {is|be|S} a chef. She {has cooked|cook|H} for many famous people. Once, while she {was preparing|prepare|W} a meal for a prince, she dropped the dessert! Today, she {is teaching|teach|C} a cooking class, and right now she {is telling|tell|C} her students that story.",
+"I {love|love|S} winter. Right now, it {is snowing|snow|C} outside. Last night at ten, my sister and I {were drinking|drink|W} hot chocolate by the window. We {have built|build|H} three snowmen this week, and at the moment we {are planning|plan|C} a fourth!"],
+PCWH:["Last weekend, while I {was cleaning|clean|W} my room, I {found|find|P} my old diary. I {have kept|keep|H} it since I was eight. Right now, I {am reading|read|C} it again, and I {am laughing|laugh|C} at my childhood dreams.",
+"Lucas {has wanted|want|H} a dog for years. Last Sunday, while he {was visiting|visit|W} an animal shelter, he {met|meet|P} a puppy named Max. He {took|take|P} Max home. At the moment, Max {is chewing|chew|C} Lucas's shoes!"],
+SPCWH:["My grandmother {lives|live|S} by the sea. She {has lived|live|H} there for forty years. When she was young, she {was working|work|W} in a fish market when she {met|meet|P} my grandfather. Today, she {is sitting|sit|C} on her balcony, looking at the waves.",
+"Our teacher, Ms Kim, {loves|love|S} science. Last week, while we {were doing|do|W} an experiment, something exploded! Everyone {screamed|scream|P}. Luckily, nobody got hurt. Since then, we {have been|be|H} very careful, and right now we {are wearing|wear|C} safety glasses."]
+};
+
+/* ---------- helpers ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const norm = s => String(s).toLowerCase().replace(/[’‘`]/g, "'").replace(/\bcan't\b/g,'can not').replace(/\bwon't\b/g,'will not').replace(/n't\b/g,' not').replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ').trim();
+const BLANK = /\{([^}]+)\}/g;
+
+const SENT = [];
+for (const t of ORDER) RAW[t].forEach((line, i) => {
+  const [text, clue] = line.split('~');
+  const m = text.match(/\{([^}]+)\}/); const [a, base] = m[1].split('|');
+  SENT.push({id: t + i, t, text, clue, ans: a.split('/'), base});
+});
+const IRREG = new Set(['went','saw','bought','ate','met','wrote','built','lost','found','took','sat','won','had','grew','ran','slept','taught','rang','left','broke','forgot','was','were','felt','caught','woke','gave','flew','said','drove','swam','fell','began','lit','did','made','told','knew','got','came']);
+
+function detect(g) {
+  const w = g.split(' ');
+  if (!g) return null;
+  if (w[0] === 'have' || w[0] === 'has') return w.length > 1 ? 'H' : 'S';
+  if (/^(am|is|are)$/.test(w[0])) return w.length > 1 && /ing$/.test(w[w.length-1]) ? 'C' : 'S';
+  if (/^(was|were)$/.test(w[0])) return w.length > 1 && /ing$/.test(w[w.length-1]) ? 'W' : 'P';
+  if (w[0] === 'did') return 'P';
+  if (w[0] === 'do' || w[0] === 'does') return 'S';
+  if (w.length === 1 && /ing$/.test(g) && g.length > 4) return 'ING';
+  const last = w[w.length-1];
+  if (/ed$/.test(last) || IRREG.has(last)) return 'P';
+  return 'S';
+}
+
+const SIG = {
+  S:['every','usually','always','often','sometimes','never','rarely','normally','each','once a week','twice a week','on \\w+days'],
+  P:['yesterday','last','ago','in \\d{4}','when i was','when he was','when she was','before that','at first','one day','once'],
+  C:['now','right now','at the moment','look','listen','currently','today','this week','this month','this year','these days','nowadays'],
+  W:['while','when','at that moment','this time yesterday','at this time yesterday','at this time last night','this time last','last night at','yesterday at','at \\w+ o\'clock','the whole time','all day'],
+  H:['since','for \\w+ years','already','yet','just','never','ever','so far','times','this year','this week','this month','recently','lately','before','ever since']
+};
+function signals(t, ctx) {
+  const low = ctx.toLowerCase(), out = [];
+  for (const s of SIG[t]) { const m = low.match(new RegExp('\\b' + s + '\\b')); if (m && !out.some(o => o.includes(m[0]))) out.push(m[0]); }
+  return out.slice(0, 3);
+}
+function reason(t, clue, ctx) {
+  let r = `<b>${TN[t].name}</b> is used for ${TN[t].use}.`;
+  if (clue) r += ` Clue: <b>“${esc(clue)}”</b>.`;
+  else {
+    const s = signals(t, ctx);
+    if (t === 'P' && /\b(while|when)\b/i.test(ctx)) r += ' Here it is the short, finished action that happens during a longer one (that longer one is past continuous).';
+    else if (t === 'W' && /\b(while|when)\b/i.test(ctx)) r += ' Here it is the longer action that was in progress (the background).';
+    if (s.length) r += ` Clue word${s.length > 1 ? 's' : ''}: <b>“${s.map(esc).join('”, “')}”</b>.`;
+    else if (t === 'S') r += ' It describes a habit, a fact or a state.';
+    else if (t === 'P') r += ' The story is telling what happened at a finished time in the past.';
+    else if (t === 'C') r += ' It is happening right now in the story.';
+  }
+  return r;
+}
+function sameTense(g, c, t, base) {
+  const gw = g.split(' '), cw = c.split(' ');
+  const helpers = [['was','were'],['has','have'],['am','is','are'],['do','does']];
+  if (gw[0] !== cw[0] && helpers.some(h => h.includes(gw[0]) && h.includes(cw[0])))
+    return `Right tense, but the helper verb must agree with the subject: use <b>“${esc(cw[0])}”</b>, not “${esc(gw[0])}”. (I/you/we/they → have, were, are, do · he/she/it → has, was, is, does)`;
+  if (t === 'S' && c.length > g.length && (c === g + 's' || c === g + 'es' || (/ies$/.test(c) && g.endsWith('y'))))
+    return `Right tense! But the subject is he, she or it (third person singular), so the verb needs <b>-s / -es</b>: ${esc(g)} → <b>${esc(c)}</b>.`;
+  if (t === 'S' && g.length > c.length && (g === c + 's' || g === c + 'es' || (/ies$/.test(g) && c.endsWith('y'))))
+    return `Right tense, but the subject is I, you, we or they (or a plural), so there is <b>no -s</b>: ${esc(g)} → <b>${esc(c)}</b>.`;
+  const gl = gw[gw.length-1], cl = cw[cw.length-1];
+  if ((t === 'P' || t === 'H') && /ed$/.test(gl) && !/ed$/.test(cl))
+    return `Right tense, but <b>“${esc(base.split(' ').pop())}”</b> is an irregular verb: the ${t === 'P' ? 'past form' : 'past participle'} is <b>“${esc(cl)}”</b>, not “${esc(gl)}”.`;
+  if (t === 'H' && gl !== cl)
+    return `Right tense, but present perfect needs the <b>past participle</b>: “${esc(cl)}”, not “${esc(gl)}”.`;
+  if (gw.length !== cw.length) return `Right tense, but some words are missing or extra. Compare with <b>“${esc(c)}”</b> (check words like not, just, already, never).`;
+  return `Right tense, but check the spelling: <b>“${esc(c)}”</b>.`;
+}
+function explainTyped(given, it, ctx) {
+  const g = norm(given), c = it.ans[0];
+  if (!g) return `You left this blank. ${reason(it.t, it.clue, ctx)}<p class="form">Form: ${TN[it.t].form} → <b>${esc(c)}</b></p>`;
+  const gt = detect(g);
+  let h = '';
+  if (gt === it.t) return sameTense(g, norm(c), it.t, it.base) + `<p class="vs">${reason(it.t, it.clue, ctx)}</p>`;
+  if (gt === 'ING') h = `“${esc(given)}” is an -ing form with no helper verb. An -ing verb needs <b>am/is/are</b> (present continuous) or <b>was/were</b> (past continuous).`;
+  else h = `“${esc(given)}” is <b>${TN[gt].name}</b> (${TN[gt].form}), which is for ${TN[gt].use}.`;
+  h += `<p>But this blank needs <b>${TN[it.t].name}</b>. ${reason(it.t, it.clue, ctx)}</p><p class="form">Form: ${TN[it.t].form} → <b>${esc(c)}</b></p>`;
+  if (gt !== 'ING') h += `<p class="vs">${pairMsg(gt, it.t)}</p>`;
+  return h;
+}
+
+/* ---------- state ---------- */
+const sel = new Set(); let st = null;
+try { (JSON.parse(localStorage.getItem('tt-sel') || '[]')).forEach(t => ORDER.includes(t) && sel.add(t)); } catch (e) {}
+const key = () => ORDER.split('').filter(t => sel.has(t)).join('');
+const top = document.getElementById('top'), app = document.getElementById('app');
+
+function wave(x0, x1, y, a) { let d = `M${x0} ${y}`; for (let x = x0; x < x1; x += 12) d += ` q6 ${-a} 12 0`; return d; }
+function timeline() {
+  const lanes = [['S',40],['P',74],['W',108],['H',142],['C',176]], NOW = 440;
+  let s = `<svg viewBox="0 0 620 214" role="img" aria-label="Timeline showing where each tense sits between past and now">
+  <line x1="${NOW}" y1="14" x2="${NOW}" y2="196" stroke="#fff" stroke-width="2" stroke-dasharray="5 5" opacity=".8"/>
+  <text x="${NOW}" y="12" fill="#fff" font-size="13" font-weight="800" text-anchor="middle">NOW</text>
+  <text x="140" y="210" fill="#fff" font-size="13" opacity=".8">← past</text><text x="600" y="210" fill="#fff" font-size="13" opacity=".6" text-anchor="end">future →</text>`;
+  for (const [t, y] of lanes) {
+    const c = `var(--${t})`, on = sel.has(t) || !sel.size;
+    s += `<g class="lane" data-t="${t}" opacity="${on ? 1 : .3}"><rect x="0" y="${y-15}" width="620" height="30" fill="transparent"/>
+    <text x="8" y="${y+5}" fill="#fff" font-size="14" font-weight="800">${TN[t].name}</text>
+    <line x1="150" y1="${y}" x2="610" y2="${y}" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>`;
+    if (t === 'S') for (let x = 170; x < 610; x += 40) s += `<circle cx="${x}" cy="${y}" r="6" fill="${c}"/>`;
+    if (t === 'P') s += `<circle cx="270" cy="${y}" r="10" fill="${c}"/><circle cx="270" cy="${y}" r="4" fill="#fff"/>`;
+    if (t === 'W') s += `<path d="${wave(200, 344, y, 9)}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/><path d="M296 ${y-14} l-7 14 h9 l-7 14" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>`;
+    if (t === 'H') s += `<circle cx="230" cy="${y}" r="6" fill="${c}"/><line x1="236" y1="${y}" x2="${NOW-10}" y2="${y}" stroke="${c}" stroke-width="5"/><path d="M${NOW-14} ${y-9} L${NOW} ${y} L${NOW-14} ${y+9}Z" fill="${c}"/>`;
+    if (t === 'C') s += `<path d="${wave(392, 488, y, 9)}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`;
+    s += '</g>';
+  }
+  return s + '</svg>';
+}
+
+/* ---------- views ---------- */
+function home() {
+  top.innerHTML = `<h1>Tense Trainer</h1><p>Pick the tenses you want to practise. You'll play three rounds of 10: name the tense, fill in the verb, then complete a story.</p><div class="tl">${timeline()}</div>`;
+  app.innerHTML = `<div class="bar"><h2>Choose your tenses</h2><button class="btn ghost" id="all">${sel.size === 5 ? 'Clear all' : 'Select all'}</button></div>
+  <div class="grid">${ORDER.split('').map(t => `<button class="tc" style="--c:var(--${t})" data-t="${t}" aria-pressed="${sel.has(t)}">
+    <h3>${TN[t].name}<span class="tick">${sel.has(t) ? '✓' : ''}</span></h3><p class="f">${TN[t].form}</p><p class="u">For ${TN[t].use}.</p><p class="e">${TN[t].ex}</p></button>`).join('')}</div>
+  <div class="start"><button class="btn" id="go" ${sel.size ? '' : 'disabled'}>Start practice</button><span class="note">${sel.size ? `${sel.size} tense${sel.size > 1 ? 's' : ''} selected · ${sel.size * 40} sentences in the pool` : 'Select at least one tense.'}</span></div>`;
+  const tog = t => { sel.has(t) ? sel.delete(t) : sel.add(t); try { localStorage.setItem('tt-sel', JSON.stringify([...sel])); } catch (e) {} home(); };
+  app.querySelectorAll('.tc').forEach(b => b.onclick = () => tog(b.dataset.t));
+  top.querySelectorAll('.lane').forEach(g => g.onclick = () => tog(g.dataset.t));
+  document.getElementById('all').onclick = () => { if (sel.size === 5) sel.clear(); else ORDER.split('').forEach(t => sel.add(t)); try { localStorage.setItem('tt-sel', JSON.stringify([...sel])); } catch (e) {} home(); };
+  document.getElementById('go').onclick = start;
+}
+
+function start() {
+  const pools = ORDER.split('').filter(t => sel.has(t)).map(t => shuffle(SENT.filter(s => s.t === t)));
+  const picked = []; let i = 0;
+  while (picked.length < 20) { const p = pools[i % pools.length]; if (p.length) picked.push(p.pop()); i++; }
+  st = { phase: 1, i: 0, p1: shuffle(picked.slice(0, 10)), p2: shuffle(picked.slice(10, 20)), story: STORIES[key()], score: {1:0,2:0,3:0}, n: {1:0,2:0,3:0}, per: {}, mis: [], done: false };
+  ORDER.split('').forEach(t => st.per[t] = [0, 0]);
+  render();
+}
+function head() {
+  const names = ['Name the tense', 'Fill in the verb', 'Complete the story'];
+  const done = st.phase === 3 ? st.i * 5 : st.i;
+  top.innerHTML = `<div class="hrow"><h1>${names[st.phase-1]}</h1><button class="leave" id="leave">✕ Leave game</button></div><div class="steps">${names.map((n, k) => `<span class="step ${k+1 === st.phase ? 'on' : k+1 < st.phase ? 'done' : ''}">${k+1}. ${n}</span>`).join('')}</div>
+  <div class="prog"><i style="width:${done * 10}%"></i></div>`;
+  document.getElementById('leave').onclick = leaveDlg;
+}
+function leaveDlg() {
+  const n = st.n[1] + st.n[2] + st.n[3];
+  const ov = document.createElement('div'); ov.className = 'ov';
+  ov.innerHTML = `<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt"><h3 id="dt">Leave this game?</h3>
+  <p>${n ? `You've answered ${n} of 30 so far. Your progress in this game will not be saved.` : 'You have not answered any questions yet.'}</p>
+  <div class="actions"><button class="btn" id="stay">Keep playing</button>${n ? '<button class="btn ghost" id="sofar">See my results so far</button>' : ''}<button class="btn ghost" id="quit">Leave to tense menu</button></div></div>`;
+  document.body.appendChild(ov);
+  const close = () => { ov.remove(); document.removeEventListener('keydown', esc1); };
+  const esc1 = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', esc1);
+  ov.onclick = e => { if (e.target === ov) close(); };
+  ov.querySelector('#stay').onclick = close;
+  ov.querySelector('#quit').onclick = () => { close(); st = null; home(); window.scrollTo({top: 0}); };
+  const sf = ov.querySelector('#sofar'); if (sf) sf.onclick = () => { close(); st.partial = true; results(); window.scrollTo({top: 0}); };
+  ov.querySelector('#stay').focus();
+}
+function record(t, ok, mis) { st.n[st.phase]++; st.per[t][1]++; if (ok) { st.per[t][0]++; st.score[st.phase]++; } else st.mis.push(mis); }
+function render() { head(); st.phase === 1 ? phase1() : st.phase === 2 ? phase2() : phase3(); window.scrollTo({top: 0}); }
+function next() { st.i++; const lim = st.phase === 3 ? 2 : 10; if (st.i >= lim) { st.phase++; st.i = 0; } st.phase > 3 ? results() : render(); }
+const metaRow = () => `<div class="meta"><span>Question ${st.i + 1} of 10</span><span>Score: ${st.score[st.phase]}</span></div>`;
+
+function phase1() {
+  const it = st.p1[st.i];
+  const sent = it.text.replace(BLANK, (_, m) => `<span class="verb">${esc(m.split('|')[0].split('/')[0])}</span>`);
+  app.innerHTML = `<div class="q">${metaRow()}<p class="sent">${sent}</p><p style="margin:-8px 0 14px;color:var(--mute)">Which tense is the highlighted verb?</p>
+  <div class="opts">${ORDER.split('').map(t => `<button class="opt" style="--c:var(--${t})" data-t="${t}">${TN[t].name}</button>`).join('')}</div><div id="fb"></div></div>`;
+  app.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    const pick = b.dataset.t, ok = pick === it.t, v = esc(it.ans[0]);
+    app.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (x.dataset.t === it.t) x.classList.add('right'); });
+    if (!ok) b.classList.add('wrong');
+    let h;
+    if (ok) h = `<div class="fb ok"><b class="h">Correct!</b>“${v}” = ${TN[it.t].form}. ${reason(it.t, it.clue)}</div>`;
+    else {
+      h = `<div class="fb bad"><b class="h">Not quite. It's ${TN[it.t].name}.</b>You chose <b>${TN[pick].name}</b>, which is formed with ${TN[pick].form} and is used for ${TN[pick].use}.
+      <p>Look at the verb: <b>“${v}”</b> is built with ${TN[it.t].form}. ${reason(it.t, it.clue)}</p><p class="vs">${pairMsg(pick, it.t)}</p></div>`;
+    }
+    record(it.t, ok, {ph: 1, t: it.t, s: it.text.replace(BLANK, (_, m) => m.split('|')[0].split('/')[0]), g: TN[pick].name, c: TN[it.t].name, x: pairMsg(pick, it.t)});
+    document.getElementById('fb').innerHTML = h + `<div class="actions"><button class="btn" id="nx">${st.i === 9 ? 'Go to round 2 →' : 'Next →'}</button></div>`;
+    const nx = document.getElementById('nx'); nx.focus(); nx.onclick = next;
+  });
+}
+
+function phase2() {
+  const it = st.p2[st.i], w = Math.max(it.ans[0].length + 2, 9);
+  const sent = it.text.replace(BLANK, () => `<input class="blank" id="in" size="${w}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Verb (${esc(it.base)})"> <span class="hint">(${esc(it.base)})</span>`);
+  app.innerHTML = `<div class="q">${metaRow()}<p style="margin:0 0 10px;color:var(--mute)">Write the verb in brackets in the correct tense.</p><p class="sent">${sent}</p>
+  <div id="fb"></div><div class="actions" id="act"><button class="btn" id="ck">Check</button></div></div>`;
+  const inp = document.getElementById('in'); inp.focus();
+  let checked = false;
+  const check = () => {
+    if (checked) return next();
+    checked = true;
+    const g = inp.value, ok = it.ans.some(a => norm(a) === norm(g)), ctx = it.text.replace(BLANK, (_, m) => m.split('|')[0]);
+    inp.classList.add(ok ? 'right' : 'wrong'); inp.readOnly = true;
+    const h = ok ? `<div class="fb ok"><b class="h">Correct!</b>${reason(it.t, it.clue)}</div>`
+                 : `<div class="fb bad"><b class="h">Not quite. The answer is “${esc(it.ans[0])}”.</b>${explainTyped(g, it, ctx)}</div>`;
+    if (!ok) st.mis.push({ph: 2, t: it.t, s: it.text.replace(BLANK, '___'), g: g || '(blank)', c: it.ans[0], x: TN[it.t].name + ': ' + TN[it.t].form});
+    st.n[2]++; st.per[it.t][1]++; if (ok) { st.per[it.t][0]++; st.score[2]++; }
+    document.getElementById('fb').innerHTML = h;
+    document.getElementById('act').innerHTML = `<button class="btn" id="nx">${st.i === 9 ? 'Go to round 3 →' : 'Next →'}</button>`;
+    const nx = document.getElementById('nx'); nx.onclick = next; nx.focus();
+  };
+  document.getElementById('ck').onclick = check;
+  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); check(); } };
+}
+
+function phase3() {
+  const raw = st.story[st.i], blanks = [];
+  const sentences = raw.match(/[^.!?]+[.!?]+["”]?/g) || [raw];
+  let html = '';
+  for (const s of sentences) {
+    const ctx = s.replace(BLANK, (_, m) => m.split('|')[0].split('/')[0]);
+    html += s.replace(BLANK, (_, m) => {
+      const [a, base, t] = m.split('|'), n = blanks.length;
+      blanks.push({ans: a.split('/'), base, t, ctx});
+      return `<span class="num">${n + 1 + st.i * 5}</span><input class="blank" id="s${n}" size="${Math.max(a.split('/')[0].length + 2, 9)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Blank ${n + 1}: ${esc(base)}"> <span class="hint">(${esc(base)})</span>`;
+    });
+  }
+  app.innerHTML = `<div class="q"><div class="meta"><span>Story ${st.i + 1} of 2 · blanks ${st.i * 5 + 1}–${st.i * 5 + 5} of 10</span><span>Score: ${st.score[3]}</span></div>
+  <p style="margin:0 0 10px;color:var(--mute)">Fill in every blank with the correct tense. Read the whole story first: the time words help!</p>
+  <p class="story">${html}</p><div id="fb"></div><div class="actions" id="act"><button class="btn" id="ck">Check my story</button></div></div>`;
+  const inputs = blanks.map((_, n) => document.getElementById('s' + n));
+  inputs.forEach((inp, n) => inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); (inputs[n + 1] || document.getElementById('ck')).focus(); } });
+  inputs[0].focus();
+  document.getElementById('ck').onclick = () => {
+    let fb = '', right = 0;
+    blanks.forEach((b, n) => {
+      const g = inputs[n].value, ok = b.ans.some(a => norm(a) === norm(g)), num = n + 1 + st.i * 5;
+      inputs[n].classList.add(ok ? 'right' : 'wrong'); inputs[n].readOnly = true;
+      st.n[3]++; st.per[b.t][1]++;
+      if (ok) { right++; st.per[b.t][0]++; st.score[3]++; fb += `<div class="fb ok"><b class="h">${num}. “${esc(b.ans[0])}” ✓</b>${reason(b.t, '', b.ctx)}</div>`; }
+      else {
+        fb += `<div class="fb bad"><b class="h">${num}. The answer is “${esc(b.ans[0])}”</b>${explainTyped(g, b, b.ctx)}</div>`;
+        st.mis.push({ph: 3, t: b.t, s: b.ctx.replace(b.ans[0], '___'), g: g || '(blank)', c: b.ans[0], x: TN[b.t].name + ': ' + TN[b.t].form});
+      }
+    });
+    document.getElementById('fb').innerHTML = `<p style="font-weight:800;margin:6px 0 0">${right} of 5 correct</p>` + fb;
+    document.getElementById('act').innerHTML = `<button class="btn" id="nx">${st.i === 0 ? 'Next story →' : 'See my results →'}</button>`;
+    head(); document.querySelector('.prog i').style.width = (st.i + 1) * 50 + '%';
+    const nx = document.getElementById('nx'); nx.onclick = next; nx.focus();
+  };
+}
+
+function results() {
+  const total = st.score[1] + st.score[2] + st.score[3], out = st.partial ? st.n[1] + st.n[2] + st.n[3] : 30;
+  const used = ORDER.split('').filter(t => st.per[t][1]);
+  const weak = used.slice().sort((a, b) => st.per[a][0] / st.per[a][1] - st.per[b][0] / st.per[b][1])[0];
+  const pct = out ? total / out : 0;
+  const msg = st.partial ? 'Game stopped early' : pct >= .9 ? 'Excellent work!' : pct >= .67 ? 'Good job. Almost there!' : 'Keep practising. You are improving!';
+  top.innerHTML = `<h1>${msg}</h1><p>You scored ${total} out of ${out}${st.partial ? ' questions answered' : ''}.</p><div class="prog"><i style="width:${pct * 100}%"></i></div>`;
+  app.innerHTML = `<div class="stats">${['Name the tense', 'Fill in the verb', 'Complete the story'].map((n, k) => `<div class="stat"><div class="n">${st.score[k+1]}/${st.partial ? st.n[k+1] : 10}</div><div class="l">${k+1}. ${n}${st.partial && st.n[k+1] < 10 ? ' (stopped)' : ''}</div></div>`).join('')}</div>
+  ${used.length ? '' : '<div class="panel"><p style="margin:0">No answers yet.</p></div>'}<div class="panel" ${used.length ? '' : 'hidden'}><h3>By tense</h3>${used.map(t => { const [r, n] = st.per[t]; return `<div class="row" style="--c:var(--${t})"><span class="t">${TN[t].name}</span><span class="meter"><i style="width:${r / n * 100}%"></i></span><span class="v">${r} / ${n}</span></div>`; }).join('')}
+  ${weak && st.per[weak][0] < st.per[weak][1] ? `<p style="margin:12px 0 0">Review next: <b>${TN[weak].name}</b>, ${TN[weak].form}. Use it for ${TN[weak].use}.</p>` : ''}</div>
+  <div class="panel"><h3>${st.mis.length ? `Your mistakes (${st.mis.length})` : 'No mistakes. Perfect round!'}</h3>
+  ${st.mis.map(m => `<div class="mis" style="--c:var(--${m.t})"><span class="tag">Round ${m.ph}</span><span class="s">${esc(m.s)}</span><div class="x">You: <b style="color:var(--bad)">${esc(m.g)}</b> · Correct: <b style="color:var(--ok)">${esc(m.c)}</b>${m.x ? ` · ${esc(m.x)}` : ''}</div></div>`).join('')}</div>
+  <div class="actions" style="justify-content:flex-start"><button class="btn" id="again">Play again (same tenses)</button><button class="btn ghost" id="home">Change tenses</button></div>`;
+  document.getElementById('again').onclick = start;
+  document.getElementById('home').onclick = home;
+}
+
+home();
+}
+</script>
+</body>
+</html>
